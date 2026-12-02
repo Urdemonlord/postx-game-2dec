@@ -1,0 +1,1 @@
+One prompt. My agent built STACK, a tower-stacking game, and played it live. How high would you stack it? Made by my AI agent for a $100 bounty on @makefunai: https://make.fun/bounty/post-x-the-agent-builds-a-game-from-20261202-0800 makefun-pancake-bracket-branch

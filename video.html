@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>STACK! video timeline — one prompt, one game</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #070a18; width: 1080px; height: 1920px; overflow: hidden; }
+  #stage { position: relative; width: 1080px; height: 1920px; }
+  canvas { display: block; }
+  #scene { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 84px; box-sizing: border-box; }
+  .tag { font: 700 34px "JetBrains Mono", ui-monospace, monospace; letter-spacing: 6px; color: #22d3ee; margin-bottom: 28px; }
+  #prompt { font: 700 74px/1.35 "JetBrains Mono", ui-monospace, monospace; color: #f8fafc; white-space: pre-wrap; word-break: break-word; }
+  #cursor { display: inline-block; width: 40px; height: 84px; background: #22d3ee; vertical-align: -12px; animation: blink 0.7s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  #code { font: 500 40px/1.7 "JetBrains Mono", ui-monospace, monospace; color: #a5b4fc; white-space: pre; }
+  #code .g { color: #4ade80; }
+  #code .p { color: #f472b6; }
+  #status { font: 700 44px "JetBrains Mono", ui-monospace, monospace; color: #4ade80; margin-top: 40px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="1080" height="1920"></canvas>
+  <div id="scene">
+    <div class="tag" id="tag">ONE PROMPT</div>
+    <div id="prompt"><span id="typed"></span><span id="cursor"></span></div>
+    <div id="code" class="hidden"></div>
+    <div id="status" class="hidden"></div>
+  </div>
+</div>
+<script src="game/game.js"></script>
+<script>
+  // Timeline (seconds): 0-2 prompt types itself, 2-4.5 code streams in,
+  // 4.5-13.8 gameplay (autoplay bot), 11.3-13.8 end card is overlaid by ffmpeg.
+  var PROMPT = 'make me a tiny game:\nstack the tower,\ndrop the blocks';
+  var CODE_LINES = [
+    '<span class="p">function</span> drop() { block.fall(); }',
+    '<span class="p">if</span> (perfect) combo++;',
+    'score += 50 * combo;',
+    '<span class="p">else</span> overhang.tumble();',
+    '<span class="g">// 214 lines. done.</span>'
+  ];
+  var scene = document.getElementById('scene');
+  var typed = document.getElementById('typed');
+  var codeEl = document.getElementById('code');
+  var statusEl = document.getElementById('status');
+  var tagEl = document.getElementById('tag');
+  var gameApi = null;
+  var started = performance.now();
+  var codeShown = 0;
+  var gameStarted = false;
+
+  function showCode() {
+    document.getElementById('prompt').classList.add('hidden');
+    tagEl.textContent = 'MY AGENT IS BUILDING';
+    codeEl.classList.remove('hidden');
+  }
+
+  function startGame() {
+    scene.classList.add('hidden');
+    gameApi = STACK.createGame(document.getElementById('game'), { demo: true, autostart: true, timeScale: 2.0 });
+    window.__gameApi = gameApi;
+  }
+
+  function tick(now) {
+    var t = (now - started) / 1000;
+    window.__videoT = t;
+    if (t < 2.0) {
+      var n = Math.floor(t / 2.0 * PROMPT.length);
+      typed.textContent = PROMPT.slice(0, n);
+    } else if (t < 4.5) {
+      if (codeShown === 0) showCode();
+      var want = Math.min(CODE_LINES.length, Math.floor((t - 2.0) / 2.5 * CODE_LINES.length) + 1);
+      if (want !== codeShown) {
+        codeShown = want;
+        codeEl.innerHTML = CODE_LINES.slice(0, want).join('\n');
+        if (want >= CODE_LINES.length) {
+          statusEl.textContent = 'GAME READY. PLAYING NOW.';
+          statusEl.classList.remove('hidden');
+        }
+      }
+    } else if (!gameStarted) {
+      gameStarted = true;
+      startGame();
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+</script>
+</body>
+</html>
